@@ -1,0 +1,43 @@
+{
+  "hero": {
+    "title": "The Ultimate Intelligence Layer for Gemini CLI",
+    "subtitle": "Supercharge your workflow with 51 specialized skills, multi-agent orchestration, and Elite Core protocols.",
+    "cta_setup": "Deploy Core",
+    "cta_github": "Explore Source"
+  },
+  "features": {
+    "title": "Engineered for Professional Excellence",
+    "agents": {
+      "title": "Autonomous Agents",
+      "desc": "Native multi-agent orchestration with codebase_investigator and specialized specialist agents."
+    },
+    "hooks": {
+      "title": "Protocol Hooks",
+      "desc": "Strict Elite Core protocols with automated type-checking, commit validation, and session triggers."
+    },
+    "conductor": {
+      "title": "51 Specialist Skills",
+      "desc": "A vast library of ready-to-use tactical skills, from cost optimization to security auditing."
+    },
+    "browser": {
+      "title": "Smart Setup",
+      "desc": "Automated installation with conservative mode selection, Rust MCP, and frictionless provisioning."
+    }
+  },
+  "install": {
+    "title": "Instant Installation",
+    "step1": "Clone the core repository",
+    "step2": "Navigate to the directory",
+    "step3": "Run the setup script",
+    "ready": "You're ready to go!"
+  },
+  "community": {
+    "title": "The Future of AI Engineering",
+    "text": "Gemini Elite Core is an open-source movement to redefine how developers interact with AI in the terminal. Join us in building the next frontier.",
+    "fork": "Fork on GitHub"
+  },
+  "footer": {
+    "made_by": "Curated by YuniorGlez",
+    "community": "Gemini Elite Community"
+  }
+}

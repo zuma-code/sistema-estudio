@@ -1,0 +1,24 @@
+@import 'tailwindcss';
+@plugin '@tailwindcss/typography';
+
+@theme {
+  --color-primary: #1A1A2E;
+  --color-accent:  #C9882C;
+  --color-boe:     #C9882C;
+  --color-video:   #5B9CF6;
+  --color-test:    #6FCF97;
+  --color-ia:      #BB6EF5;
+  --font-sans: 'Inter', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+:root {
+  --background: #ffffff;
+  --foreground: #1A1A2E;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+}

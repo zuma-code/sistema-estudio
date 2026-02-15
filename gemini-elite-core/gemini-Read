@@ -1,0 +1,625 @@
+
+ESPECIFICACIÓN TÉCNICA  ·  v2.0
+OposIA MVP
+Documento técnico para el equipo de desarrollo
+Actualizado con el package.json real del proyecto
+
+Bun
+Runtime / PM
+Next.js 16
+Frontend
+Supabase
+BD + Auth
+Gemini AI
+IA Google
+googleapis
+Drive API
+Tailwind v4
+Estilos
+
+1. Visión General del Producto
+OposIA es una plataforma web para opositores que organiza todo el material de estudio por tema. Dentro de cada tema el usuario accede a cuatro recursos integrados: el PDF oficial del BOE, vídeos del profesor alojados en Google Drive, tests interactivos y un chat de IA contextualizado con la normativa oficial.
+
+🎯  Objetivo del MVP
+Validar que opositores reales usan la plataforma de forma recurrente. Una sola oposición, máximo 5 temas, sin sistema de pago. El foco es aprendizaje, no monetización.
+
+1.1 Oposición inicial de referencia
+Para el MVP se implementará únicamente la oposición de Agencia Tributaria (Técnico de Hacienda). El contenido inicial se cargará manualmente. No existe panel de administración en el MVP.
+
+🆕  Cambios respecto a v1.0 del documento
+Esta versión refleja el package.json real del proyecto. Cambios principales: runtime Bun en lugar de npm, IA con Google Gemini en lugar de Claude API, integración de Google Drive con googleapis, Tailwind v4 con nueva sintaxis CSS-first, y React 19 con React Compiler.
+2. Stack Tecnológico — Package.json Real
+Stack exacto con las versiones del package.json del proyecto. No instalar versiones distintas para evitar incompatibilidades.
+
+2.1 Scripts disponibles
+  "scripts": {
+    "dev":     "next dev",              // Servidor de desarrollo
+    "build":   "next build",             // Build de producción
+    "start":   "next start",             // Servidor de producción
+    "lint":    "eslint",                 // Linting con ESLint 9
+    "watcher": "bun bridge_watcher.ts"   // Watcher de archivos (ver sección 2.6)
+  }
+
+2.2 Dependencias de producción
+Paquete
+Versión
+Uso en el proyecto
+@google/generative-ai
+^0.24.1
+SDK oficial Google Gemini — motor de IA
+@supabase/supabase-js
+^2.95.3
+BD PostgreSQL + Auth + Storage
+@tailwindcss/typography
+^0.5.19
+Plugin Tailwind para estilos de markdown
+chokidar
+^5.0.0
+Watcher de archivos para bridge_watcher.ts
+googleapis
+^171.4.0
+SDK Google APIs — integración Drive
+next
+16.1.6
+Framework React con App Router
+react
+19.2.3
+UI library con React Compiler
+react-dom
+19.2.3
+Renderizado DOM de React 19
+react-markdown
+^10.1.0
+Renderizado de respuestas Markdown de la IA
+
+2.3 Dependencias de desarrollo
+Paquete
+Versión
+Uso
+@tailwindcss/postcss
+^4
+PostCSS para Tailwind v4
+@types/node
+^20
+Tipos TypeScript para Node.js
+@types/react
+^19
+Tipos TypeScript para React 19
+@types/react-dom
+^19
+Tipos TypeScript para React DOM
+babel-plugin-react-compiler
+1.0.0
+React Compiler — optimización de renders
+eslint
+^9
+Linter con config flat (eslint.config.js)
+eslint-config-next
+16.1.6
+Reglas ESLint para Next.js
+playwright
+^1.58.1
+Tests E2E — pruebas de integración
+tailwindcss
+^4
+Framework CSS v4 con sintaxis CSS-first
+typescript
+^5
+Tipado estático del proyecto
+
+2.4 Paquetes con comportamiento especial
+  "ignoreScripts":      ["sharp", "unrs-resolver"],
+  "trustedDependencies": ["sharp", "unrs-resolver"]
+
+// sharp y unrs-resolver tienen scripts de instalación nativos.
+// ignoreScripts evita que se ejecuten automáticamente (seguridad en Bun).
+// trustedDependencies los marca como confiables explícitamente.
+// No modificar esta configuración.
+
+⚠️  Bun como runtime y package manager
+Este proyecto usa Bun en lugar de Node/npm. Todos los comandos deben ejecutarse con Bun: bun install, bun add <paquete>, bun run dev. No mezclar con npm o yarn para evitar conflictos de lockfile (bun.lockb).
+
+2.5 Tailwind v4 — Nueva configuración CSS-first
+Tailwind v4 elimina tailwind.config.js. La configuración se define en el CSS con @theme. El plugin de PostCSS también cambia:
+/* app/globals.css */
+@import 'tailwindcss';
+@plugin '@tailwindcss/typography';
+
+@theme {
+  --color-primary: #1A1A2E;
+  --color-accent:  #C9882C;
+  --color-boe:     #C9882C;
+  --color-video:   #5B9CF6;
+  --color-test:    #6FCF97;
+  --color-ia:      #BB6EF5;
+  --font-sans: 'Inter', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+/* postcss.config.js */
+export default { plugins: { '@tailwindcss/postcss': {} } };
+
+2.6 bridge_watcher.ts — Watcher de archivos con chokidar
+El script bridge_watcher.ts usa chokidar para observar cambios en archivos del proyecto. Se ejecuta en paralelo al servidor de desarrollo con bun run watcher.
+// bridge_watcher.ts
+import chokidar from 'chokidar';
+
+const watcher = chokidar.watch('./public/pdfs', {
+  persistent: true,
+  ignoreInitial: true,
+  awaitWriteFinish: { stabilityThreshold: 500 }
+});
+
+watcher
+  .on('add',    (path) => console.log(`[watcher] Nuevo archivo: ${path}`))
+  .on('change', (path) => console.log(`[watcher] Modificado:    ${path}`))
+  .on('unlink', (path) => console.log(`[watcher] Eliminado:     ${path}`));
+
+// Ejecución en paralelo:
+// Terminal 1:  bun run dev
+// Terminal 2:  bun run watcher
+3. Estructura de Carpetas del Proyecto
+oposita/
+├── app/                           # App Router Next.js 16
+│   ├── (auth)/
+│   │   ├── login/page.tsx
+│   │   └── registro/page.tsx
+│   ├── (dashboard)/
+│   │   ├── layout.tsx             # Layout con sidebar
+│   │   ├── page.tsx               # Home — lista de temas
+│   │   ├── tema/[id]/
+│   │   │   ├── page.tsx           # Vista general del tema
+│   │   │   ├── boe/page.tsx       # Visor PDF
+│   │   │   ├── videos/page.tsx    # Lista de vídeos (Drive)
+│   │   │   ├── tests/page.tsx     # Tests interactivos
+│   │   │   └── ia/page.tsx        # Chat Gemini AI
+│   │   └── perfil/page.tsx
+│   ├── api/
+│   │   ├── ia/route.ts            # Proxy seguro → Google Gemini
+│   │   ├── drive/route.ts         # Proxy → Google Drive API
+│   │   └── progreso/route.ts      # Actualizar progreso usuario
+│   ├── globals.css                # Tailwind v4 + @theme
+│   └── layout.tsx
+├── components/
+│   ├── Sidebar.tsx
+│   ├── TemaCard.tsx
+│   ├── PdfViewer.tsx
+│   ├── VideoPlayer.tsx            # Drive iframe embed
+│   ├── TestEngine.tsx
+│   └── IaChat.tsx                 # Usa react-markdown
+├── lib/
+│   ├── supabase.ts                # Cliente Supabase
+│   ├── gemini.ts                  # Wrapper Google Generative AI
+│   └── drive.ts                   # Wrapper googleapis Drive
+├── types/index.ts
+├── bridge_watcher.ts              # bun run watcher
+├── middleware.ts                  # Protección de rutas
+├── next.config.ts
+├── tsconfig.json
+└── package.json
+4. Base de Datos — Esquema Supabase
+Todas las tablas en Supabase (PostgreSQL) con Row Level Security. El cliente es @supabase/supabase-js v2.95.3 directamente, sin @supabase/ssr.
+4.1 Tabla: oposiciones
+CREATE TABLE oposiciones (
+  id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  slug        TEXT UNIQUE NOT NULL,
+  nombre      TEXT NOT NULL,
+  descripcion TEXT,
+  activa      BOOLEAN DEFAULT true,
+  created_at  TIMESTAMPTZ DEFAULT now()
+);
+
+4.2 Tabla: temas
+CREATE TABLE temas (
+  id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  oposicion_id    UUID REFERENCES oposiciones(id) ON DELETE CASCADE,
+  numero          INTEGER NOT NULL,
+  titulo          TEXT NOT NULL,
+  subtitulo       TEXT,
+  boe_url         TEXT,        -- URL del PDF en Supabase Storage
+  boe_referencia  TEXT,        -- ej: 'BOE núm. 288, de 18/12/2003'
+  ia_resumen      TEXT,        -- Resumen cacheado generado por Gemini
+  created_at      TIMESTAMPTZ DEFAULT now()
+);
+
+4.3 Tabla: videos
+CREATE TABLE videos (
+  id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tema_id    UUID REFERENCES temas(id) ON DELETE CASCADE,
+  titulo     TEXT NOT NULL,
+  drive_id   TEXT NOT NULL,   -- File ID de Google Drive
+  duracion   TEXT,
+  orden      INTEGER DEFAULT 0,
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+
+-- Embed:   https://drive.google.com/file/d/{drive_id}/preview
+-- Directo: https://drive.google.com/uc?id={drive_id}
+
+4.4 Tabla: tests y preguntas
+CREATE TABLE tests (
+  id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tema_id    UUID REFERENCES temas(id) ON DELETE CASCADE,
+  titulo     TEXT NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE TABLE preguntas (
+  id                 UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  test_id            UUID REFERENCES tests(id) ON DELETE CASCADE,
+  enunciado          TEXT NOT NULL,
+  opciones           JSONB NOT NULL,
+  -- [{id:'a',texto:'...'},{id:'b',texto:'...'},...]
+  respuesta_correcta TEXT NOT NULL,
+  explicacion        TEXT,
+  orden              INTEGER DEFAULT 0
+);
+
+4.5 Tabla: progreso_usuario
+CREATE TABLE progreso_usuario (
+  id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id           UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+  tema_id           UUID REFERENCES temas(id) ON DELETE CASCADE,
+  boe_visto         BOOLEAN DEFAULT false,
+  videos_vistos     INTEGER DEFAULT 0,
+  tests_completados INTEGER DEFAULT 0,
+  ultima_puntuacion NUMERIC(5,2),
+  porcentaje_total  NUMERIC(5,2) DEFAULT 0,
+  updated_at        TIMESTAMPTZ DEFAULT now(),
+  UNIQUE(user_id, tema_id)
+);
+
+ALTER TABLE progreso_usuario ENABLE ROW LEVEL SECURITY;
+CREATE POLICY 'own_progress' ON progreso_usuario USING (auth.uid() = user_id);
+
+4.6 Tabla: conversaciones_ia
+-- NOTA: 'rol' usa 'model' (no 'assistant') — convención de Gemini
+CREATE TABLE conversaciones_ia (
+  id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id    UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+  tema_id    UUID REFERENCES temas(id) ON DELETE CASCADE,
+  rol        TEXT CHECK (rol IN ('user', 'model')),
+  contenido  TEXT NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+
+ALTER TABLE conversaciones_ia ENABLE ROW LEVEL SECURITY;
+CREATE POLICY 'own_chats' ON conversaciones_ia USING (auth.uid() = user_id);
+5. Autenticación — Supabase Auth
+Se usa @supabase/supabase-js directamente (sin @supabase/ssr). La sesión se gestiona con el sistema de cookies nativo de Supabase y se verifica en el middleware de Next.js.
+// lib/supabase.ts
+import { createClient } from '@supabase/supabase-js';
+
+export const supabase = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+  { auth: { persistSession: true, autoRefreshToken: true } }
+);
+
+// middleware.ts — protección de rutas
+import { NextRequest, NextResponse } from 'next/server';
+
+export async function middleware(req: NextRequest) {
+  const token = req.cookies.get('sb-access-token')?.value;
+  const protectedPaths = ['/temas', '/tema', '/perfil'];
+  const isProtected = protectedPaths.some(p => req.nextUrl.pathname.startsWith(p));
+  if (isProtected && !token) {
+    return NextResponse.redirect(new URL('/login', req.url));
+  }
+  return NextResponse.next();
+}
+
+export const config = {
+  matcher: ['/temas/:path*', '/tema/:path*', '/perfil/:path*']
+};
+6. Integración Google Gemini — IA Contextualizada
+La IA usa @google/generative-ai v0.24.1 con el modelo gemini-1.5-flash. Las respuestas llegan en Markdown y se renderizan con react-markdown v10 + @tailwindcss/typography.
+
+🔑  API Key de Google Gemini
+La clave GEMINI_API_KEY se obtiene en Google AI Studio (aistudio.google.com). El tier gratuito ofrece 60 RPM y 1.500 peticiones/día — suficiente para el MVP. La clave NUNCA va como NEXT_PUBLIC_.
+
+6.1 Wrapper lib/gemini.ts
+// lib/gemini.ts
+import { GoogleGenerativeAI } from '@google/generative-ai';
+
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
+
+export const geminiModel = genAI.getGenerativeModel({
+  model: 'gemini-1.5-flash',
+  generationConfig: {
+    maxOutputTokens: 1024,
+    temperature: 0.3,
+  }
+});
+
+6.2 Ruta /api/ia — Proxy seguro hacia Gemini
+// app/api/ia/route.ts
+import { geminiModel } from '@/lib/gemini';
+import { supabase }    from '@/lib/supabase';
+import { NextRequest, NextResponse } from 'next/server';
+
+export async function POST(req: NextRequest) {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
+
+  const { mensaje, temaId, historial } = await req.json();
+
+  const { data: tema } = await supabase
+    .from('temas').select('titulo, subtitulo, boe_referencia, ia_resumen')
+    .eq('id', temaId).single();
+
+  const systemContext = `Eres un asistente especializado en derecho tributario
+  y preparación de oposiciones en España. Tema: ${tema.titulo} — ${tema.subtitulo}.
+  Normativa: ${tema.boe_referencia}. Resumen: ${tema.ia_resumen}.
+  Responde en español con precisión académica. Cita artículos concretos.
+  Usa Markdown para estructurar la respuesta (negrita, listas).`;
+
+  const chat = geminiModel.startChat({
+    history: [
+      { role: 'user',  parts: [{ text: systemContext }] },
+      { role: 'model', parts: [{ text: 'Entendido. Listo para ayudarte.' }] },
+      ...historial.map((m: any) => ({ role: m.rol, parts: [{ text: m.contenido }] }))
+    ]
+  });
+
+  const result    = await chat.sendMessage(mensaje);
+  const respuesta = result.response.text();   // Viene en Markdown
+
+  await supabase.from('conversaciones_ia').insert([
+    { user_id: user.id, tema_id: temaId, rol: 'user',  contenido: mensaje },
+    { user_id: user.id, tema_id: temaId, rol: 'model', contenido: respuesta }
+  ]);
+
+  return NextResponse.json({ respuesta });
+}
+
+6.3 Renderizado con react-markdown
+// components/IaChat.tsx — renderizado de respuestas de Gemini
+import ReactMarkdown from 'react-markdown';
+
+// Gemini devuelve Markdown → react-markdown lo convierte a HTML
+// La clase 'prose' de @tailwindcss/typography aplica los estilos
+<div className='prose prose-sm max-w-none text-gray-700'>
+  <ReactMarkdown>{mensaje.contenido}</ReactMarkdown>
+</div>
+
+// Requisito en globals.css: @plugin '@tailwindcss/typography';
+
+6.4 Límites y costes del tier gratuito
+Parámetro
+Valor
+Modelo para MVP
+gemini-1.5-flash (tier gratuito)
+Límite tier gratuito
+60 RPM · 1.500 req/día · 1M tokens/min
+maxOutputTokens
+1024 por respuesta
+Historial máximo enviado
+Últimos 10 mensajes
+Coste si supera límite
+~$0.075 / 1M tokens de entrada
+Coste estimado 20 beta users
+€0 — dentro del tier gratuito
+7. Integración Google Drive — googleapis
+El proyecto incluye googleapis v171.4.0. Para el MVP se recomienda la Opción A (embed directo) por su simplicidad.
+
+7.1 Opción A — Embed directo (recomendada para MVP)
+// components/VideoPlayer.tsx
+// Válido si el vídeo está compartido como 'Cualquier persona con el enlace'
+const embedUrl = `https://drive.google.com/file/d/${video.drive_id}/preview`;
+
+<iframe src={embedUrl} width='100%' height='480' allow='autoplay'
+  className='rounded-xl border border-gray-200' />
+
+7.2 Opción B — googleapis con Service Account (vídeos privados)
+// lib/drive.ts
+import { google } from 'googleapis';
+
+const auth = new google.auth.GoogleAuth({
+  credentials: {
+    client_email: process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL,
+    private_key:  process.env.GOOGLE_SERVICE_ACCOUNT_KEY?.replace(/\\n/g, '\n'),
+  },
+  scopes: ['https://www.googleapis.com/auth/drive.readonly'],
+});
+
+export const drive = google.drive({ version: 'v3', auth });
+
+export async function getDriveFile(fileId: string) {
+  const res = await drive.files.get({ fileId, fields: 'id,name,webViewLink' });
+  return res.data;
+}
+
+💡  Recomendación para el MVP
+Usar la Opción A (embed directo) en el MVP — es inmediata y sin configuración extra en Google Cloud. La Opción B con Service Account se activa en una iteración posterior si se necesita privacidad en los vídeos.
+8. Rutas de la Aplicación
+Ruta
+Página / Componente
+Descripción
+/
+Redirect
+→ /login sin sesión, → /temas con sesión
+/login
+LoginPage
+Email + contraseña. Link a /registro
+/registro
+RegisterPage
+Nombre, email, contraseña. Auto-login
+/temas
+TemasPage
+Lista de temas con progreso. Sidebar fijo
+/tema/[id]
+TemaPage
+Vista general del tema con 4 tabs
+/tema/[id]/boe
+BoePage
+Visor PDF (iframe embed)
+/tema/[id]/videos
+VideosPage
+Lista de vídeos + iframe Google Drive
+/tema/[id]/tests
+TestsPage
+Motor de test interactivo
+/tema/[id]/ia
+IaPage
+Chat Gemini con react-markdown
+/perfil
+PerfilPage
+Estadísticas y progreso global
+/api/ia
+API Route (POST)
+Proxy seguro → Google Gemini
+/api/drive
+API Route (GET)
+Proxy → Google Drive API (Opción B)
+/api/progreso
+API Route (POST)
+Actualiza progreso en Supabase
+9. Componentes Principales
+9.1 Sidebar
+	•	Logo y nombre de la oposición activa
+	•	Lista de temas: número, título y barra de progreso individual
+	•	Tema activo resaltado con borde dorado (#C9882C)
+	•	Progreso global al pie (promedio de todos los temas)
+	•	En móvil: drawer lateral con botón hamburguesa (breakpoint 768px)
+
+9.2 PdfViewer
+	•	Iframe con el PDF cargado desde Supabase Storage
+	•	Marcar boe_visto = true en progreso_usuario tras 30 segundos de visualización
+	•	Fallback visible si el PDF no carga: enlace directo al BOE oficial
+
+9.3 TestEngine — Flujo completo
+	•	Pantalla de inicio: título, número de preguntas, botón 'Comenzar'
+	•	Por pregunta: enunciado + 4 opciones radio. Temporizador opcional
+	•	Al responder: verde = correcto, rojo = incorrecto. Mostrar explicación
+	•	Pantalla final: puntuación y preguntas falladas con respuesta correcta
+	•	Guardar resultado en progreso_usuario vía POST /api/progreso
+
+9.4 IaChat
+	•	Input de texto + botón enviar (también con Enter)
+	•	Historial de mensajes: usuario a la derecha, modelo a la izquierda
+	•	Respuestas en <ReactMarkdown> con clase prose de Tailwind
+	•	Indicador de carga (typing dots) mientras Gemini responde
+	•	Contexto del tema activo inyectado automáticamente en cada llamada
+	•	Guardar mensajes en conversaciones_ia con rol 'user' o 'model'
+10. Tests E2E — Playwright
+El proyecto incluye playwright v1.58.1 para tests de integración. Se usan para validar los flujos críticos antes de lanzar la beta.
+// tests/auth.spec.ts
+import { test, expect } from '@playwright/test';
+
+test('registro de nuevo usuario', async ({ page }) => {
+  await page.goto('/registro');
+  await page.fill('[name=email]',    'test@oposita.es');
+  await page.fill('[name=password]', 'test1234');
+  await page.click('button[type=submit]');
+  await expect(page).toHaveURL('/temas');
+});
+
+test('acceso a tema y pestaña IA', async ({ page }) => {
+  await page.goto('/tema/[id]/ia');
+  await page.fill('[name=mensaje]', '¿Qué es la deuda tributaria?');
+  await page.click('button[type=submit]');
+  await expect(page.locator('.prose')).toBeVisible();
+});
+
+// Ejecutar: bunx playwright test
+11. Variables de Entorno
+# .env.local — NO subir a GitHub
+
+# Supabase
+NEXT_PUBLIC_SUPABASE_URL=https://xxxxxxxxxxxx.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGci...
+SUPABASE_SERVICE_ROLE_KEY=eyJhbGci...    # Solo servidor
+
+# Google Gemini
+GEMINI_API_KEY=AIzaSy...                 # Google AI Studio
+
+# Google Drive — Solo necesario para Opción B (vídeos privados)
+GOOGLE_SERVICE_ACCOUNT_EMAIL=oposita@proyecto.iam.gserviceaccount.com
+GOOGLE_SERVICE_ACCOUNT_KEY=-----BEGIN PRIVATE KEY-----\n...
+
+# App
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+
+🔐  Regla de oro para las claves
+Todo lo que empieza por NEXT_PUBLIC_ es visible en el navegador. GEMINI_API_KEY, SUPABASE_SERVICE_ROLE_KEY y las claves de Google Service Account NUNCA llevan el prefijo NEXT_PUBLIC_. Se usan exclusivamente en rutas /api (servidor).
+12. Flujo de Usuario — MVP Completo
+12.1 Registro y primer acceso
+	•	Usuario entra en /registro → nombre, email y contraseña
+	•	Supabase crea el usuario y devuelve sesión automáticamente
+	•	Redirección a /temas → todos los temas con 0% de progreso
+	•	Clic en un tema → /tema/[id] con las 4 pestañas
+
+12.2 Sesión de estudio típica
+	•	Entra en un tema → pestaña BOE activa por defecto
+	•	Lee el PDF → tras 30s se marca boe_visto = true → progreso sube
+	•	Pestaña Vídeos → selecciona y reproduce el iframe de Drive
+	•	Pestaña Tests → elige un test → responde pregunta a pregunta
+	•	Al finalizar → ve puntuación → se guarda en BD
+	•	Pestaña IA → hace preguntas → respuesta renderizada en Markdown
+	•	Sidebar actualiza el progreso del tema en tiempo real
+
+12.3 Cálculo del progreso por tema
+// Pesos: BOE 20% + Vídeos 30% + Tests 40% + IA 10%
+function calcularProgreso(progreso: ProgresoUsuario, tema: Tema): number {
+  const boeScore   = progreso.boe_visto ? 20 : 0;
+  const videoScore = Math.min(30, (progreso.videos_vistos / tema.total_videos) * 30);
+  const testScore  = Math.min(40, ((progreso.ultima_puntuacion ?? 0) / 100) * 40);
+  const iaScore    = progreso.tests_completados > 0 ? 10 : 0;
+  return Math.round(boeScore + videoScore + testScore + iaScore);
+}
+13. Métricas a Instrumentar desde el Día 1
+Evento GA4
+Cuándo dispararlo
+Qué valida
+tema_abierto
+Al entrar en /tema/[id]
+Qué temas interesan más
+boe_visualizado
+Tras 30s en el PDF
+¿Leen la normativa?
+video_reproducido
+Al hacer play en iframe Drive
+¿Ven los vídeos?
+test_completado
+Al terminar un test
+Tasa de finalización
+ia_pregunta_enviada
+Al enviar mensaje a Gemini
+Uso y engagement de IA
+sesion_duracion
+Al abandonar la página
+Tiempo de estudio activo
+14. Checklist de Setup — Arrancar el Proyecto
+14.1 Repositorio y dependencias
+	•	Crear repositorio privado en GitHub
+	•	Clonar el repo y ejecutar: bun install
+	•	Copiar .env.local.example a .env.local y rellenar todas las claves
+	•	Verificar que bun run dev arranca sin errores en localhost:3000
+
+14.2 Supabase
+	•	Crear cuenta en supabase.com → nuevo proyecto
+	•	Ejecutar el SQL de todas las tablas del apartado 4 en el SQL Editor
+	•	Activar Auth → Email provider → desactivar confirmación de email (MVP)
+	•	Crear bucket 'pdfs' en Storage con acceso público
+	•	Copiar URL del proyecto y anon key a .env.local
+
+14.3 Google Gemini
+	•	Entrar en aistudio.google.com → Get API Key → Create API Key
+	•	Añadir la clave como GEMINI_API_KEY en .env.local y en Vercel
+	•	Verificar con una llamada de prueba a POST /api/ia
+
+14.4 Vercel
+	•	Conectar el repositorio de GitHub a Vercel
+	•	Configurar todas las variables de entorno en Vercel > Settings > Env Vars
+	•	El primer deploy se dispara automáticamente al hacer push a main
+
+14.5 Datos iniciales (seed)
+	•	Insertar en 'oposiciones': slug 'hacienda-tecnico', nombre 'Agencia Tributaria'
+	•	Insertar los 5 temas del temario con títulos y referencias BOE
+	•	Subir los PDFs del BOE al bucket 'pdfs' de Supabase Storage
+	•	Insertar los drive_id de los vídeos en la tabla 'videos'
+	•	Insertar los tests y preguntas con opciones en formato JSONB
+
+Cualquier duda técnica sobre este documento puede ampliarse en la siguiente sesión.
+Construye rápido, mide todo y ajusta con datos reales.

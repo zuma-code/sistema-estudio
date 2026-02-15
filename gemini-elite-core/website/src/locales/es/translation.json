@@ -1,0 +1,43 @@
+{
+  "hero": {
+    "title": "La Capa de Inteligencia Definitiva para Gemini CLI",
+    "subtitle": "Potencia tu flujo de trabajo con 51 habilidades especializadas, orquestación multi-agente y protocolos Elite Core.",
+    "cta_setup": "Desplegar Core",
+    "cta_github": "Explorar Código"
+  },
+  "features": {
+    "title": "Ingeniería diseñada para la Excelencia",
+    "agents": {
+      "title": "Agentes Autónomos",
+      "desc": "Orquestación multi-agente nativa con codebase_investigator y agentes especialistas dedicados."
+    },
+    "hooks": {
+      "title": "Protocol Hooks",
+      "desc": "Protocolos estrictos Elite Core con type-checking automático, validación de commits y triggers de sesión."
+    },
+    "conductor": {
+      "title": "51 Skills Especialistas",
+      "desc": "Una vasta librería de habilidades tácticas listas para usar, desde optimización de costos hasta auditoría de seguridad."
+    },
+    "browser": {
+      "title": "Setup Inteligente",
+      "desc": "Instalación automatizada con selección de modo conservador, MCP de Rust y aprovisionamiento sin fricción."
+    }
+  },
+  "install": {
+    "title": "Instalación Instantánea",
+    "step1": "Clona el repositorio core",
+    "step2": "Entra en el directorio",
+    "step3": "Ejecuta el script de setup",
+    "ready": "¡Ya estás listo!"
+  },
+  "community": {
+    "title": "El Futuro de la Ingeniería con IA",
+    "text": "Gemini Elite Core es un movimiento open-source para redefinir cómo interactuamos con la IA en la terminal.",
+    "fork": "Fork en GitHub"
+  },
+  "footer": {
+    "made_by": "Comisariado por YuniorGlez",
+    "community": "Comunidad Gemini Elite"
+  }
+}
